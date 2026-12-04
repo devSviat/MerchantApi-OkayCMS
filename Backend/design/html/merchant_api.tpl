@@ -242,7 +242,7 @@
                         <form method="post" id="sviat_ma_create_{$ma_l.id|escape}" hidden>
                             <input type="hidden" name="session_id" value="{$smarty.session.id|escape}">
                             <input type="hidden" name="action" value="create_source">
-                            <input type="hidden" name="lang_id" value="{$ma_l.id|escape}">
+                            <input type="hidden" name="ma_lang_id" value="{$ma_l.id|escape}">
                         </form>
                     {/if}
                 {/foreach}
@@ -499,8 +499,8 @@
                                                 <form method="post" class="sviat_ma__check">
                                                     <input type="hidden" name="session_id" value="{$smarty.session.id|escape}">
                                                     <input type="hidden" name="action" value="confirm_deletes">
-                                                    <input type="hidden" name="lang_id" value="{$ma_l.id|escape}">
-                                                    <input type="hidden" name="count" value="{$ma_l.blocked_deletes|escape}">
+                                                    <input type="hidden" name="ma_lang_id" value="{$ma_l.id|escape}">
+                                                    <input type="hidden" name="deletes_fingerprint" value="{$ma_l.deletes_fingerprint|escape}">
                                                     <span class="text_attention">{$btr->sviat__merchant_api__blocked_deletes|sprintf:$ma_l.blocked_deletes|escape}</span>
                                                     <button type="submit" class="btn btn_small btn-danger">{$btr->sviat__merchant_api__confirm_deletes|escape}</button>
                                                 </form>

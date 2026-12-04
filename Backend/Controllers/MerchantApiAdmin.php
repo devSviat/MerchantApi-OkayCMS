@@ -103,7 +103,7 @@ class MerchantApiAdmin extends IndexAdmin
             return;
         }
 
-        // Дія — лише з POST: на невалідному CSRF-токені ядро очищає $_POST, а $_FILES лишає.
+        // Дія — лише з POST: запит із невалідним CSRF-токеном ядро відхиляє з 403 ще до контролера (backend/index.php).
         if ($this->request->method('post')) {
             $this->section = self::sectionOf((string) $this->request->post('action'));
             match ($this->request->post('action')) {
@@ -298,7 +298,7 @@ class MerchantApiAdmin extends IndexAdmin
     /** Під блокуванням: перевірка «джерела ще немає» без нього пропускала б друге натискання. */
     private function createSourceLocked(): void
     {
-        $langId = (int) $this->request->post('lang_id');
+        $langId = (int) $this->request->post('ma_lang_id');
         $targets = $this->moduleSettings->languages();
         $target = $targets[$langId] ?? null;
         if ($target === null || $target->dataSource !== null) {
@@ -355,15 +355,21 @@ class MerchantApiAdmin extends IndexAdmin
             $this->fail('mode');
             return;
         }
-        $this->moduleSettings->setPaused($mode === 'paused');
-        $this->moduleSettings->setDryRun($mode !== 'live');
         $ops = self::opsFromForm($this->request->post('ops_per_run'));
         if ($ops === null) {
             $this->fail('ops_per_run');
             return;
         }
+        $this->moduleSettings->setPaused($mode === 'paused');
+        $this->moduleSettings->setDryRun($mode !== 'live');
         $this->moduleSettings->setOpsPerRun($ops);
         $this->done('saved');
+    }
+
+    /** @param list<string> $offerIds */
+    public static function deletesFingerprint(array $offerIds): string
+    {
+        return hash('sha256', implode("\n", $offerIds));
     }
 
     public static function opsFromForm(mixed $value): ?int
@@ -383,14 +389,15 @@ class MerchantApiAdmin extends IndexAdmin
     }
 
     /**
-     * Підтверджується набір, який зупинив останній запуск мови (людина бачила саме цю кількість).
+     * Підтверджується набір, який зупинив останній запуск мови, і лише той, що був на сторінці:
+     * наступний запуск може замінити його іншим набором тієї самої довжини.
      * Запуски видалятимуть його порціями, доки зниклі товари — його підмножина.
      */
     private function confirmDeletes(): void
     {
-        $langId = (int) $this->request->post('lang_id');
+        $langId = (int) $this->request->post('ma_lang_id');
         $pending = $this->moduleSettings->pendingDeletes($langId);
-        if ($pending === [] || count($pending) !== (int) $this->request->post('count')) {
+        if ($pending === [] || !hash_equals(self::deletesFingerprint($pending), (string) $this->request->post('deletes_fingerprint'))) {
             $this->fail('confirm_deletes');
             return;
         }
@@ -494,6 +501,7 @@ class MerchantApiAdmin extends IndexAdmin
                 'sent' => $target === null ? 0 : $itemsEntity->count(['lang_id' => $langId, 'sent' => 1]),
                 'failed' => $target === null ? 0 : $itemsEntity->count(['lang_id' => $langId, 'failed' => 1]),
                 'blocked_deletes' => count($this->moduleSettings->pendingDeletes($langId)) ?: null,
+                'deletes_fingerprint' => self::deletesFingerprint($this->moduleSettings->pendingDeletes($langId)),
                 'removing' => $target !== null && $target->removing,
                 'source_cached' => $target?->dataSource === null || isset($apiSources[$target->dataSource]),
                 'file_source' => $fileSource,
