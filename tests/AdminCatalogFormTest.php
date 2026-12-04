@@ -51,7 +51,9 @@ class AdminCatalogFormTest extends TestCase
     {
         $this->assertNull(CatalogSettings::fromForm(['mode' => 'evil', 'description' => 'short']));
         $this->assertNull(CatalogSettings::fromForm(['mode' => 'all', 'description' => 'html']));
-        $this->assertNull(CatalogSettings::fromForm(['mode' => 'all', 'description' => 'short', 'min_price' => 'abc']));
+        foreach (['abc', '-5', '150.5', '1e3', '0x10', '12a'] as $minPrice) {
+            $this->assertNull(CatalogSettings::fromForm(['mode' => 'all', 'description' => 'short', 'min_price' => $minPrice]), $minPrice);
+        }
         $this->assertNull(CatalogSettings::fromForm(['mode' => 'all', 'description' => 'short', 'min_price' => '']) ?->minPrice);
     }
 
