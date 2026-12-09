@@ -36,6 +36,12 @@ class CatalogItemBuilder
 
     // Як GoogleMerchant: головне фото й до 10 додаткових.
     private const int MAX_IMAGES = 11;
+    /**
+     * Рамка ресайзу для image_link: Google з 31.01.2027 відхиляє фото менші за 500×500 і радить від 1500×1500.
+     * Квадратна рамка не стискає вертикальні й широкі фото нижче 500 по меншій стороні, як робила 800×600.
+     * Малі оригінали ядро не збільшує.
+     */
+    private const int IMAGE_BOX = 1500;
     // Обмеження Google на характеристики: https://support.google.com/merchants/answer/9218260
     private const int MAX_DETAILS = 100;
     private const int DETAIL_NAME_MAX = 140;
@@ -143,7 +149,7 @@ class CatalogItemBuilder
         foreach (array_slice(array_values((array) ($product->images ?? [])), 0, self::MAX_IMAGES) as $index => $filename) {
             $result[] = [
                 'tag' => $index === 0 ? 'g:image_link' : 'g:additional_image_link',
-                'data' => $this->image->getResizeModifier($filename, 800, 600),
+                'data' => $this->image->getResizeModifier($filename, self::IMAGE_BOX, self::IMAGE_BOX),
             ];
         }
 

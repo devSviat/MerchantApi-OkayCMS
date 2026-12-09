@@ -41,8 +41,8 @@ class CatalogItemTest extends TestCase
             'g:brand' => ['data' => 'Bosch'],
             'g:adult' => ['data' => 'false'],
             'g:product_type' => ['data' => 'Побутова техніка > Плити'],
-            ['tag' => 'g:image_link', 'data' => 'resized/a.jpg'],
-            ['tag' => 'g:additional_image_link', 'data' => 'resized/b.jpg'],
+            ['tag' => 'g:image_link', 'data' => 'resized/a.jpg.1500x1500'],
+            ['tag' => 'g:additional_image_link', 'data' => 'resized/b.jpg.1500x1500'],
         ], $item);
     }
 
@@ -166,7 +166,7 @@ class CatalogItemTest extends TestCase
         $feedHelper->method('joinFeatures')->willReturnArgument(0);
         $feedHelper->method('escape')->willReturnCallback(static fn($v) => htmlspecialchars(strip_tags((string) $v)));
         $image = $this->createStub(Image::class);
-        $image->method('getResizeModifier')->willReturnCallback(static fn($file) => "resized/{$file}");
+        $image->method('getResizeModifier')->willReturnCallback(static fn($file, $width, $height) => "resized/{$file}.{$width}x{$height}");
         $money = $this->createStub(Money::class);
         $money->method('convert')->willReturnCallback(static fn($price) => (string) $price);
 
